@@ -8,7 +8,7 @@ from one_dragon.base.operation.operation_node import operation_node
 from one_dragon.base.operation.operation_round_result import OperationRoundResult
 from one_dragon.utils.i18_utils import gt
 from one_dragon.utils.log_utils import log
-from zzz_od.context.zzz_context import ZContext
+from zzz_od.context.zzz_context import ZContext, get_cloud_session
 from zzz_od.operation.enter_game.auto_hdr import DisableAutoHDR, EnableAutoHDR
 
 
@@ -16,14 +16,15 @@ class OpenGame(Operation):
 
     def __init__(self, ctx: ZContext):
         self.ctx: ZContext = ctx
+        self._cloud_session = get_cloud_session(ctx)
         Operation.__init__(self, ctx, op_name=gt('打开游戏'),
                            need_check_game_win=False)
 
     @operation_node(name='打开游戏', is_start_node=True, screenshot_before_round=False)
     def open_game(self) -> OperationRoundResult:
         """禁用自动 HDR + 启动游戏 exe。"""
-        if sys.platform == 'darwin':
-            self.ctx.controller.game_win.open()
+        if self._cloud_session is not None:
+            self._cloud_session.open()
             return self.round_success(wait=0.5)
         hdr_op = DisableAutoHDR(self.ctx)
         hdr_op.execute()
@@ -68,7 +69,7 @@ class OpenGame(Operation):
         self.ctx.controller.init_game_win()
         if self.ctx.controller.is_game_window_ready:
             self.ctx.controller.active_window()
-            if sys.platform == 'win32':
+            if self._cloud_session is None:
                 hdr_op = EnableAutoHDR(self.ctx)
                 hdr_op.execute()
             return self.round_success()

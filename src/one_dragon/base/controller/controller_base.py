@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
@@ -17,7 +19,19 @@ class ScreenshotUnavailable(RuntimeError):
 
 
 # 入场、开发工具或其他线程仍可独立查询窗口是否有画面。
-required_frame_controller: ContextVar[ControllerBase | None] = ContextVar('required_frame_controller', default=None)
+_required_frame_controller: ContextVar[ControllerBase | None] = ContextVar('required_frame_controller', default=None)
+
+
+@contextmanager
+def game_frame_scope(controller: ControllerBase | None, *, check_game_window: bool) -> Iterator[bool]:
+    """游戏节点可要求同一控制器在本轮（包括节点内再次截图）提供有效帧。"""
+    required = check_game_window and getattr(controller, 'retry_on_missing_frame', False) is True
+    # 入场等子节点允许暂时没有画面，即使外层游戏节点要求新帧。
+    token = _required_frame_controller.set(controller if required else None)
+    try:
+        yield required
+    finally:
+        _required_frame_controller.reset(token)
 
 
 class ScreenshotWithTime:
@@ -79,7 +93,7 @@ class ControllerBase:
         screenshot_time = time.time()
         screen = self.get_screenshot(independent)
         if screen is None:
-            if required_frame_controller.get() is self:
+            if _required_frame_controller.get() is self:
                 raise ScreenshotUnavailable
             return screenshot_time, None
         fix_screen = self.fill_uid_black(screen)

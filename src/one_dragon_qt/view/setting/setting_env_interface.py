@@ -25,8 +25,6 @@ from one_dragon_qt.widgets.vertical_scroll_interface import VerticalScrollInterf
 
 
 class SettingEnvInterface(VerticalScrollInterface):
-    show_screenshot_method = True
-    show_pip_source = True
 
     def __init__(self, ctx: OneDragonContext, parent=None):
         self.ctx: OneDragonContext = ctx
@@ -50,24 +48,21 @@ class SettingEnvInterface(VerticalScrollInterface):
         )
         content_layout.addWidget(self.help_opt)
         content_layout.addWidget(self._init_basic_group())
-        if self.show_pip_source:
-            content_layout.addWidget(self._init_python_group())
+        content_layout.addWidget(self._init_python_group())
         content_layout.addWidget(self._init_web_group())
-        self.key_group = self._init_key_group()
-        content_layout.addWidget(self.key_group)
+        content_layout.addWidget(self._init_key_group())
 
         return content_widget
 
     def _init_basic_group(self) -> SettingCardGroup:
         basic_group = SettingCardGroup(gt('基础'))
 
-        if self.show_screenshot_method:
-            self.screenshot_method_opt = ComboBoxSettingCard(
-                icon=FluentIcon.CAMERA, title='截图方法', content='前台要求窗口无遮挡，后台要求窗口不被最小化',
-                options_enum=ScreenshotMethodEnum,
-            )
-            self.screenshot_method_opt.value_changed.connect(lambda: self.ctx.init_controller())
-            basic_group.addSettingCard(self.screenshot_method_opt)
+        self.screenshot_method_opt = ComboBoxSettingCard(
+            icon=FluentIcon.CAMERA, title='截图方法', content='前台要求窗口无遮挡，后台要求窗口不被最小化',
+            options_enum=ScreenshotMethodEnum,
+        )
+        self.screenshot_method_opt.value_changed.connect(lambda: self.ctx.init_controller())
+        basic_group.addSettingCard(self.screenshot_method_opt)
 
         self.debug_opt = SwitchSettingCard(
             icon=FluentIcon.SEARCH, title='调试模式', content='正常无需开启'
@@ -177,8 +172,7 @@ class SettingEnvInterface(VerticalScrollInterface):
         """
         VerticalScrollInterface.on_interface_shown(self)
 
-        if self.show_screenshot_method:
-            self.screenshot_method_opt.init_with_adapter(self.ctx.env_config.get_prop_adapter('screenshot_method'))
+        self.screenshot_method_opt.init_with_adapter(self.ctx.env_config.get_prop_adapter('screenshot_method'))
         self.debug_opt.init_with_adapter(self.ctx.env_config.get_prop_adapter('is_debug'))
         self.developer_mode_opt.init_with_adapter(
             self.ctx.env_config.get_prop_adapter('developer_mode')
@@ -191,8 +185,7 @@ class SettingEnvInterface(VerticalScrollInterface):
         self.key_screenshot_input.init_with_adapter(self.ctx.env_config.get_prop_adapter('key_screenshot'))
         self.key_debug_input.init_with_adapter(self.ctx.env_config.get_prop_adapter('key_debug'))
 
-        if self.show_pip_source:
-            self.pip_source_opt.init_with_adapter(self.ctx.env_config.get_prop_adapter('pip_source'))
+        self.pip_source_opt.init_with_adapter(self.ctx.env_config.get_prop_adapter('pip_source'))
 
         self.proxy_type_opt.init_with_adapter(self.ctx.env_config.get_prop_adapter('proxy_type'))
         self.personal_proxy_input.init_with_adapter(self.ctx.env_config.get_prop_adapter('personal_proxy'))

@@ -97,7 +97,6 @@ class MacController(ControllerBase):
         'compendium': 'f2',
         'function_menu': '`',
     }
-    supports_account_switch = False
     supports_clipboard = False
     # 台前调度可能短暂移除云窗口。游戏节点须等到新帧才能识别和操作。
     retry_on_missing_frame = True
@@ -114,7 +113,12 @@ class MacController(ControllerBase):
         self.btn_controller = self.keyboard_controller
         self.check_session = True
         self._last_shortcut = None
-        self.validate_account = None
+        self.cloud_session = None
+
+    def bind_cloud_session(self, ctx):
+        from zzz_od.macos.enter import MacCloudSession
+
+        self.cloud_session = MacCloudSession(ctx)
 
     def set_window_title(self, new_title: str):
         # 同名本地窗口不能成为输入目标。应用身份只取自 CloudWindow 的包标识。
@@ -124,8 +128,8 @@ class MacController(ControllerBase):
         return self.game_win.is_win_valid
 
     def init_before_context_run(self) -> bool:
-        if self.validate_account is not None:
-            self.validate_account()
+        if self.cloud_session is not None:
+            self.cloud_session.validate_account()
         if (
             not ax.AXIsProcessTrusted()
             or not cg.CGPreflightPostEventAccess()
@@ -204,17 +208,6 @@ class MacController(ControllerBase):
         x, y = self.btn_controller.mouse.position
         r = view.content
         return (x, y) if r.x1 <= x < r.x2 and r.y1 <= y < r.y2 else None
-
-    def click_map_region(self, label, grid):
-        """区域页是三行三列。卡面和右下角都可能写有地名，统一点击该卡中心。"""
-        column = min(2, max(0, (label.center.x - grid.x1) * 3 // grid.width))
-        row = min(2, max(0, (label.center.y - grid.y1) * 3 // grid.height))
-        return self.click(
-            Point(
-                grid.x1 + (2 * column + 1) * grid.width // 6,
-                grid.y1 + (2 * row + 1) * grid.height // 6,
-            )
-        )
 
     @contextmanager
     def _mouse_down(self, view, point):

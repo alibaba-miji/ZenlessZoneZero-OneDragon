@@ -1,4 +1,3 @@
-import ctypes
 import sys
 import time
 
@@ -222,13 +221,10 @@ class ZPcController(PcControllerBase):
         """
         if dx == 0 and dy == 0:
             return
-        if sys.platform == 'darwin':
-            super().move_mouse_relative(dx, dy)
-        elif self.background_mode:
+        if self.background_mode:
             self._gamepad_turn(dx, dy)
         else:
-            self._ensure_mouse_mode()
-            ctypes.windll.user32.mouse_event(0x0001, int(dx), int(dy))
+            super().move_mouse_relative(dx, dy)
 
     def _gamepad_turn(self, dx: float, dy: float) -> None:
         """

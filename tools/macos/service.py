@@ -149,13 +149,12 @@ def main():
     parser.add_argument('app_id', nargs='?')
     args = parser.parse_args()
     if args.action == 'gui':
-        target = STATE / 'gui-path'
-        if not target.is_file():
+        from one_dragon.utils.macos_desktop import start_desktop_app
+
+        try:
+            start_desktop_app(ROOT)
+        except FileNotFoundError:
             sys.exit('请先运行 tools/macos/setup.sh 安装桌面界面')
-        bundle = Path(target.read_text().strip())
-        if not bundle.is_absolute() or not bundle.is_dir():
-            sys.exit('请先运行 tools/macos/setup.sh 安装桌面界面')
-        subprocess.run(['/usr/bin/open', str(bundle)], check=True)
         return
     if args.action == 'doctor':
         from zzz_od.macos.permissions import read_permissions

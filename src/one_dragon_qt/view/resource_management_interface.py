@@ -1,4 +1,3 @@
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -318,7 +317,7 @@ class ResourceManagementInterface(VerticalScrollInterface):
 
         self.download_items_group = SettingCardGroup('更新与下载')
         self.download_items_group.addSettingCard(self.code_card)
-        if sys.platform == 'win32':
+        if self.ctx.update_service.supports_launcher_updates:
             self.launcher_opt = LauncherDownloadCard(self.ctx)
             self.launcher_opt.use_download_queue(
                 self.download_queue,

@@ -5,7 +5,7 @@ from one_dragon.base.operation.operation_node import operation_node
 from one_dragon.base.operation.operation_round_result import OperationRoundResult
 from one_dragon.utils import str_utils
 from one_dragon.utils.i18_utils import gt
-from zzz_od.context.zzz_context import ZContext
+from zzz_od.context.zzz_context import ZContext, get_cloud_session
 from zzz_od.game_data.agent import AgentEnum
 from zzz_od.hollow_zero.event import hollow_event_utils
 from zzz_od.hollow_zero.hollow_exit_by_menu import HollowExitByMenu
@@ -60,10 +60,11 @@ class BackToNormalWorld(ZOperation):
 
             return self.round_success(status=current_screen)
 
-        # 云会话可从带“撤退”和“重播”的结算页恢复，先结束当前挑战。
-        if current_screen == '迷失之地-战斗失败' and getattr(self.ctx, 'cloud_entry', None) is not None:
-            result = self.round_by_find_and_click_area(self.last_screenshot, current_screen, '按钮-撤退')
-            return self.round_retry(result.status, wait=1)
+        session = get_cloud_session(self.ctx)
+        if session is not None:
+            recovery = session.recover_to_world(self, current_screen)
+            if recovery is not None:
+                return recovery
 
         result = self.round_by_goto_screen(screen=self.last_screenshot, screen_name='大世界-普通', retry_wait=None)
         if result.is_success:

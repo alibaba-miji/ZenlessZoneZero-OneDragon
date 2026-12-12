@@ -75,10 +75,7 @@ class MapTransport(ZOperation):
             if current_idx is None or current_idx < 0:
                 continue
             if current_idx == target_area_idx:
-                click_region = getattr(self.ctx.controller, 'click_map_region', None)
-                if click_region is None:
-                    self.ctx.controller.click(ocr_result.center)
-                elif not click_region(ocr_result, area.rect):
+                if self.ctx.controller.click(area.matched_click_point(ocr_result.center)) is False:
                     return self.round_retry('未能点击地图区域', wait=0.5)
                 # 本次区域选择结束，若后续选传送点失败，需要重新走一次区域选择。
                 self._area_search_started = False

@@ -13,9 +13,9 @@ def detect_language():
     """自动检测系统语言"""
     try:
         if sys.platform == 'darwin':
-            from Foundation import NSLocale
+            from one_dragon.utils.macos_desktop import preferred_language
 
-            system_locale = next(iter(NSLocale.preferredLanguages()), None)
+            system_locale = preferred_language()
         else:
             system_locale = locale.getdefaultlocale()[0]
         if system_locale and system_locale.startswith('zh'):

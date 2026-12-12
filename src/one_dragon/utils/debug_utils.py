@@ -35,16 +35,9 @@ def copy_image_to_clipboard(image) -> bool:
     """将图片复制到剪贴板"""
     try:
         if sys.platform == 'darwin':
-            from AppKit import NSPasteboard, NSPasteboardTypePNG
-            from Foundation import NSData
+            from one_dragon.utils import macos_desktop
 
-            with io.BytesIO() as output:
-                Image.fromarray(image).save(output, format='PNG')
-                png = output.getvalue()
-            data = NSData.dataWithBytes_length_(png, len(png))
-            pasteboard = NSPasteboard.generalPasteboard()
-            pasteboard.clearContents()
-            return bool(pasteboard.setData_forType_(data, NSPasteboardTypePNG))
+            return macos_desktop.copy_image_to_clipboard(image)
 
         import win32clipboard
         import win32con

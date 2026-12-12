@@ -64,7 +64,7 @@ tools/macos/onedragon status
 ```sh
 tools/macos/setup.sh --dev
 git clone --branch feat/macos-cloud-client https://github.com/alibaba-miji/zzz-od-test.git zzz-od-test
-git -C zzz-od-test switch --detach d29ee05f58b487b06b5b0fd1882e11fbc4d4c4c4
+git -C zzz-od-test switch --detach b321a9ddac89d7d9d83be0a177f563df4f5740ce
 tools/macos/onedragon test -q
 ```
 

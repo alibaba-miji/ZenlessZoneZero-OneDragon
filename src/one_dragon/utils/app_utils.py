@@ -32,22 +32,9 @@ def get_launcher_path() -> Path:
 def start_one_dragon(restart: bool) -> None:
     """启动独立的一条龙进程，重启时在创建进程成功后退出当前程序。"""
     if sys.platform == 'darwin':
-        # 使用本项目登记的 .app，沿用 Finder 启动器的 Conda 环境和权限身份。
-        gui_path = Path(os_utils.get_work_dir()) / '.install' / 'macos' / 'gui-path'
-        bundle = Path(gui_path.read_text().strip())
-        if not bundle.is_absolute() or not bundle.is_dir():
-            raise FileNotFoundError(f'找不到已安装的一条龙桌面应用 {bundle}')
-        # 普通 open 会激活当前窗口。重启需要先由 Launch Services 打开新实例。
-        args = ['/usr/bin/open', '-n', str(bundle)] if restart else ['/usr/bin/open', str(bundle)]
-        subprocess.run(args, check=True)
-        if restart:
-            from PySide6.QtCore import QCoreApplication
+        from one_dragon.utils.macos_desktop import start_desktop_app
 
-            if QCoreApplication.instance() is not None:
-                QCoreApplication.quit()
-            else:
-                sys.exit(0)
-        return
+        return start_desktop_app(Path(os_utils.get_work_dir()), restart=restart)
     launcher_path = get_launcher_path()
     env = os.environ.copy()
     # 重启进程必须重新初始化 PyInstaller，不能复用即将退出的父进程环境。

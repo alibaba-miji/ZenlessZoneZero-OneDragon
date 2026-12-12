@@ -2,11 +2,15 @@
 
 from PySide6.QtCore import QCoreApplication, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from qfluentwidgets import FluentIcon, PushButton
+from PySide6.QtWidgets import QWidget
+from qfluentwidgets import FluentIcon, PushButton, SettingCardGroup
 
 from one_dragon.utils.log_utils import log
 from one_dragon_qt.view.setting.setting_env_interface import SettingEnvInterface
+from one_dragon_qt.widgets.column import Column
 from one_dragon_qt.widgets.setting_card.push_setting_card import PushSettingCard
+from one_dragon_qt.widgets.vertical_scroll_interface import VerticalScrollInterface
+from zzz_od.gui.view.setting.setting_game_interface import SettingGameInterface
 from zzz_od.macos.context import MacCloudContext
 from zzz_od.macos.permissions import describe_permissions, read_permissions
 
@@ -37,14 +41,41 @@ class MacDesktopContext(MacCloudContext):
 
 
 class MacSettingEnvInterface(SettingEnvInterface):
-    # 云客户端固定用原生窗口截图，Conda 环境的依赖由安装脚本管理。
-    show_screenshot_method = False
-    show_pip_source = False
+    def get_content_widget(self) -> QWidget:
+        content = super().get_content_widget()
+        self.screenshot_method_opt.hide()  # 云客户端固定使用原生截图。
+        self._python_group.hide()  # Conda 依赖由项目安装脚本管理。
+        return content
+
+    def _init_python_group(self) -> SettingCardGroup:
+        self._python_group = super()._init_python_group()
+        return self._python_group
+
+    def _init_key_group(self) -> SettingCardGroup:
+        self.key_group = super()._init_key_group()
+        return self.key_group
 
     def on_interface_shown(self) -> None:
         super().on_interface_shown()
         self.key_group.setEnabled(self.ctx.enable_authorized_listener(read_permissions()))
         self.help_opt.setContent('脚本按键需要辅助功能和输入监控，可在「游戏设置」查看授权。')
+
+
+class MacSettingGameInterface(SettingGameInterface):
+    def get_content_widget(self) -> QWidget:
+        content = Column()
+        self.permissions = DesktopPermissionCard(self.ctx)
+        content.add_widget(self.permissions)
+        self._keyboard_group = self._get_keyboard_group()
+        self.permissions.key_recording_available.connect(self._keyboard_group.setEnabled)
+        content.add_widget(self._keyboard_group)
+        content.add_stretch(1)
+        return content
+
+    def on_interface_shown(self) -> None:
+        VerticalScrollInterface.on_interface_shown(self)
+        self._bind_keyboard_settings()
+        self.permissions.refresh()
 
 
 class DesktopPermissionCard(PushSettingCard):

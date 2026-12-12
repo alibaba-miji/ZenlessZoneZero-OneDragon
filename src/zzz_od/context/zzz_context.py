@@ -1,8 +1,35 @@
 from __future__ import annotations
 
 from functools import cached_property
+from inspect import getattr_static
+from typing import TYPE_CHECKING, Protocol
 
 from one_dragon.base.operation.one_dragon_context import OneDragonContext
+
+if TYPE_CHECKING:
+    from one_dragon.base.operation.operation_round_result import OperationRoundResult
+    from zzz_od.operation.back_to_normal_world import BackToNormalWorld
+    from zzz_od.operation.enter_game.enter_game import EnterGame
+
+
+class CloudGameSession(Protocol):
+    """已登录云客户端提供的会话行为，普通 PC 客户端沿用原节点。"""
+
+    account_switch_error: str | None
+
+    def open(self) -> None: ...
+
+    def enter(self, op: EnterGame) -> OperationRoundResult: ...
+
+    def recover_to_world(self, op: BackToNormalWorld, screen: str | None) -> OperationRoundResult | None: ...
+
+
+def get_cloud_session(ctx: ZContext) -> CloudGameSession | None:
+    """只读取显式提供的会话，兼容旧上下文以及动态生成属性的代理。"""
+    controller = getattr(ctx, 'controller', None)
+    if getattr_static(controller, 'cloud_session', None) is None:
+        return None
+    return controller.cloud_session
 
 
 class ZContext(OneDragonContext):
@@ -130,6 +157,10 @@ class ZContext(OneDragonContext):
             )
             # 初始化窗口标题
             self.controller.set_window_title(self._get_win_title())
+            # 由实际控制器绑定会话，普通 ZContext 和桌面/后端入口共用相同的登录约束。
+            bind_cloud_session = getattr(self.controller, 'bind_cloud_session', None)
+            if bind_cloud_session is not None:
+                bind_cloud_session(self)
 
     def init_for_application(self) -> None:
         self.map_service.reload()  # 传送需要用的数据

@@ -1,5 +1,3 @@
-import sys
-
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget
 from qfluentwidgets import (
@@ -75,17 +73,6 @@ class SettingGameInterface(VerticalScrollInterface):
 
     def get_content_widget(self) -> QWidget:
         content_widget = Column()
-
-        if sys.platform == 'darwin':
-            from zzz_od.macos.desktop import DesktopPermissionCard
-
-            self.permissions = DesktopPermissionCard(self.ctx)
-            content_widget.add_widget(self.permissions)
-            self._keyboard_group = self._get_keyboard_group()
-            self.permissions.key_recording_available.connect(self._keyboard_group.setEnabled)
-            content_widget.add_widget(self._keyboard_group)
-            content_widget.add_stretch(1)
-            return content_widget
 
         self.help_opt = HelpCard(
             url='https://one-dragon.com/zzz/zh/setting/setting_game.html',
@@ -309,6 +296,10 @@ class SettingGameInterface(VerticalScrollInterface):
 
         return key_group
 
+    def _bind_keyboard_settings(self) -> None:
+        for action, card in self._key_cards.items():
+            card.init_with_adapter(self.ctx.game_config.get_prop_adapter(f'key_{action.value.value}'))
+
     def _get_gamepad_group(self) -> ExpandSettingCardGroup:
         gamepad_group = ExpandSettingCardGroup(icon=FluentIcon.GAME, title='手柄按键')
 
@@ -346,12 +337,6 @@ class SettingGameInterface(VerticalScrollInterface):
     def on_interface_shown(self) -> None:
         VerticalScrollInterface.on_interface_shown(self)
 
-        for action, card in self._key_cards.items():
-            card.init_with_adapter(self.ctx.game_config.get_prop_adapter(f'key_{action.value.value}'))
-        if sys.platform == 'darwin':
-            self.permissions.refresh()
-            return
-
         self.input_way_opt.init_with_adapter(self.ctx.game_config.type_input_way_adapter)
 
         self.background_mode_switch.init_with_adapter(self.ctx.game_config.get_prop_adapter('background_mode'))
@@ -380,6 +365,8 @@ class SettingGameInterface(VerticalScrollInterface):
         self.overlay_anti_capture_switch.init_with_adapter(overlay_config.get_prop_adapter('hud_anti_capture'))
         self.overlay_mask_uid_switch.init_with_adapter(overlay_config.get_prop_adapter('hud_mask_uid'))
         self.overlay_theme_color_card.button.setText(overlay_config.hud_theme_color)
+
+        self._bind_keyboard_settings()
 
         self.xbox_key_press_time_opt.init_with_adapter(self.ctx.game_config.get_prop_adapter('xbox_key_press_time'))
         for action, card in self._xbox_cards.items():
