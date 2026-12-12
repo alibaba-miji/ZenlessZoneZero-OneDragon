@@ -10,6 +10,10 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from cv2.typing import MatLike
 
+from one_dragon.base.controller.controller_base import (
+    ScreenshotUnavailable,
+    required_frame_controller,
+)
 from one_dragon.base.debug.debug_trace_bus import (
     DebugTraceBus,
     DecisionTraceItem,
@@ -528,12 +532,20 @@ class Operation(OperationBase):
         self.node_max_retry_times = self._current_node.node_max_retry_times
 
         if self._current_node.op_method is not None:
-            if self._current_node.screenshot_before_round:
-                frame = self.screenshot()
-                if (frame is None and self.need_check_game_win
-                        and getattr(self.ctx.controller, 'retry_on_missing_frame', False) is True):
-                    return self.round_retry('未取得有效的游戏画面', wait=1)
-            current_round_result: OperationRoundResult = self._current_node.op_method(self)
+            controller = getattr(self.ctx, 'controller', None)
+            require_frame = self.need_check_game_win and getattr(controller, 'retry_on_missing_frame', False) is True
+            token = required_frame_controller.set(controller if require_frame else None)
+            try:
+                if self._current_node.screenshot_before_round:
+                    if self.screenshot() is None and require_frame:
+                        raise ScreenshotUnavailable
+                current_round_result: OperationRoundResult = self._current_node.op_method(self)
+            except ScreenshotUnavailable:
+                self.last_screenshot = None
+                self.last_screenshot_time = 0
+                return self.round_retry('未取得有效的游戏画面', wait=1)
+            finally:
+                required_frame_controller.reset(token)
         elif self._current_node.op is not None:
             op_result = self._current_node.op.execute()
             current_round_result = self.round_by_op_result(op_result,

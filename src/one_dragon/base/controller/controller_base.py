@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
 from cv2.typing import MatLike
@@ -9,6 +10,14 @@ from one_dragon.base.geometry.point import Point
 
 if TYPE_CHECKING:
     from one_dragon.base.controller.drag_timing import DragTiming
+
+
+class ScreenshotUnavailable(RuntimeError):
+    """当前游戏节点需要新画面，但窗口暂时无法提供。"""
+
+
+# 入场、开发工具或其他线程仍可独立查询窗口是否有画面。
+required_frame_controller: ContextVar[ControllerBase | None] = ContextVar('required_frame_controller', default=None)
 
 
 class ScreenshotWithTime:
@@ -70,6 +79,8 @@ class ControllerBase:
         screenshot_time = time.time()
         screen = self.get_screenshot(independent)
         if screen is None:
+            if required_frame_controller.get() is self:
+                raise ScreenshotUnavailable
             return screenshot_time, None
         fix_screen = self.fill_uid_black(screen)
 

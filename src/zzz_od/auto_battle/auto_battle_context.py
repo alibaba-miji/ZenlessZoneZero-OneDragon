@@ -548,7 +548,7 @@ class AutoBattleContext:
 
     def check_battle_state(
         self,
-        screen: MatLike,
+        screen: MatLike | None,
         screenshot_time: float,
         check_battle_end_normal_result: bool = False,
         check_battle_end_hollow_result: bool = False,
@@ -560,6 +560,9 @@ class AutoBattleContext:
         识别战斗状态的总入口
         :return: 当前是否在战斗画面
         """
+        if screen is None and getattr(self.ctx.controller, 'retry_on_missing_frame', False) is True:
+            # 窗口变化不是战斗结束。保留已识别的状态，等新画面再向线程池提交。
+            return False
         normal_attack_available: bool = self.is_normal_attack_btn_available(screen)
 
         # 普通攻击和终结技各自判断 按钮禁用时中心显示灰白 X 只看圆心区域 外圈进度环不参与
