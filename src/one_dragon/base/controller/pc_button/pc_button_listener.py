@@ -1,9 +1,21 @@
+import sys
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 
 from pynput import keyboard, mouse
 
 from one_dragon.utils import thread_utils
+
+if sys.platform == 'darwin':
+    from pynput._util.darwin import ListenerMixin
+
+    class _KeyboardListener(keyboard.Listener):
+        # pynput 1.8.1 已直接从 Quartz 事件解码按键。跳过监听线程中多余的
+        # Carbon 键盘布局查询，Cocoa 窗口运行时该查询只能在 macOS 主线程调用。
+        def _run(self):
+            ListenerMixin._run(self)
+else:
+    _KeyboardListener = keyboard.Listener
 
 
 class PcButtonListener:
@@ -14,7 +26,7 @@ class PcButtonListener:
                  listen_mouse: bool = False,
                  listen_gamepad: bool = False,
                  ):
-        self.keyboard_listener = keyboard.Listener(on_press=self._on_keyboard_press)
+        self.keyboard_listener = _KeyboardListener(on_press=self._on_keyboard_press)
         self.mouse_listener = mouse.Listener(on_click=self._on_mouse_click)
         self.gamepad_listener = None
 

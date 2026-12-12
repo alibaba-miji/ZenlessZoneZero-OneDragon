@@ -1,12 +1,11 @@
 import io
 import os
+import sys
 import time
 from functools import lru_cache
 from typing import Optional
 
 import cv2
-import win32clipboard
-import win32con
 from cv2.typing import MatLike
 from PIL import Image
 
@@ -35,6 +34,21 @@ def get_debug_image(filename, suffix: str = '.png') -> MatLike:
 def copy_image_to_clipboard(image) -> bool:
     """将图片复制到剪贴板"""
     try:
+        if sys.platform == 'darwin':
+            from AppKit import NSPasteboard, NSPasteboardTypePNG
+            from Foundation import NSData
+
+            with io.BytesIO() as output:
+                Image.fromarray(image).save(output, format='PNG')
+                png = output.getvalue()
+            data = NSData.dataWithBytes_length_(png, len(png))
+            pasteboard = NSPasteboard.generalPasteboard()
+            pasteboard.clearContents()
+            return bool(pasteboard.setData_forType_(data, NSPasteboardTypePNG))
+
+        import win32clipboard
+        import win32con
+
         pil_image = Image.fromarray(image)
         with io.BytesIO() as output:
             pil_image.save(output, "BMP")

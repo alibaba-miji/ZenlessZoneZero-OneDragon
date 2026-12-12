@@ -34,7 +34,7 @@ from one_dragon.base.debug.debug_trace_bus import (
     VisionTraceItem,
 )
 from one_dragon.base.operation.one_dragon_context import OneDragonContext
-from one_dragon.utils import os_utils, yaml_utils
+from one_dragon.utils import cv2_utils, os_utils, yaml_utils
 
 
 class CvService:
@@ -44,6 +44,11 @@ class CvService:
     """
     PIPELINE_DIR: str = os_utils.get_path_under_work_dir('assets', 'image_analysis_pipelines')
     TEMPLATE_DIR: str = os_utils.get_path_under_work_dir('assets', 'image_analysis_templates')
+
+    @staticmethod
+    def is_colorful(image: np.ndarray) -> bool:
+        """按本地客户端的饱和度识别控件高亮。"""
+        return cv2_utils.is_colorful(image)
 
     def __init__(self, od_ctx: OneDragonContext):
         """

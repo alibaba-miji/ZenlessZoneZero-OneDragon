@@ -1,13 +1,18 @@
 import ctypes
+import sys
 import time
 
 from cv2.typing import MatLike
 
-from one_dragon.base.controller.pc_controller_base import PcControllerBase
 from one_dragon.utils import cv2_utils
 from zzz_od.config.game_config import GameConfig
 from zzz_od.const import game_const
 from zzz_od.screen_area.screen_normal_world import ScreenNormalWorldEnum
+
+if sys.platform == 'darwin':
+    from zzz_od.macos.controller import MacController as PcControllerBase
+else:
+    from one_dragon.base.controller.pc_controller_base import PcControllerBase
 
 
 class ZPcController(PcControllerBase):
@@ -217,7 +222,9 @@ class ZPcController(PcControllerBase):
         """
         if dx == 0 and dy == 0:
             return
-        if self.background_mode:
+        if sys.platform == 'darwin':
+            super().move_mouse_relative(dx, dy)
+        elif self.background_mode:
             self._gamepad_turn(dx, dy)
         else:
             self._ensure_mouse_mode()

@@ -60,6 +60,11 @@ class BackToNormalWorld(ZOperation):
 
             return self.round_success(status=current_screen)
 
+        # 云会话可从带“撤退”和“重播”的结算页恢复，先结束当前挑战。
+        if current_screen == '迷失之地-战斗失败' and getattr(self.ctx, 'cloud_entry', None) is not None:
+            result = self.round_by_find_and_click_area(self.last_screenshot, current_screen, '按钮-撤退')
+            return self.round_retry(result.status, wait=1)
+
         result = self.round_by_goto_screen(screen=self.last_screenshot, screen_name='大世界-普通', retry_wait=None)
         if result.is_success:
             return self.round_success(result.status)

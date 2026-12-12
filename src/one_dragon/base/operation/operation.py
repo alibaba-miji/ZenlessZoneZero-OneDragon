@@ -529,7 +529,10 @@ class Operation(OperationBase):
 
         if self._current_node.op_method is not None:
             if self._current_node.screenshot_before_round:
-                self.screenshot()
+                frame = self.screenshot()
+                if (frame is None and self.need_check_game_win
+                        and getattr(self.ctx.controller, 'retry_on_missing_frame', False) is True):
+                    return self.round_retry('未取得有效的游戏画面', wait=1)
             current_round_result: OperationRoundResult = self._current_node.op_method(self)
         elif self._current_node.op is not None:
             op_result = self._current_node.op.execute()

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -76,6 +77,8 @@ def _status_url(port: int) -> str:
 
 def _server_log_path() -> Path:
     """返回 MCP server 子进程 stdout/stderr 日志路径。"""
+    if sys.platform == 'darwin':
+        return _project_root() / '.install' / 'macos' / 'server.log'
     return _project_root() / '.debug' / 'zzz_od_mcp' / 'main_server.log'
 
 
@@ -162,8 +165,17 @@ def _is_log_record_start(line: str) -> bool:
     return line.startswith(('DEBUG:', 'INFO:', 'WARNING:', 'ERROR:', 'CRITICAL:'))
 
 
+def _macos_service(action: str) -> str:
+    command = _project_root() / 'tools' / 'macos' / 'onedragon'
+    result = subprocess.run([str(command), action], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, timeout=105)
+    return result.stdout.strip() or f'{action} 返回码 {result.returncode}'
+
+
 def _start_server(port: int) -> str:
     """启动本机 MCP server 子进程，并把 stdout/stderr 写入日志文件。"""
+    if sys.platform == 'darwin':
+        return _macos_service('start')
     ok, msg = _probe_server(port)
     if ok:
         return msg
@@ -193,6 +205,8 @@ def _start_server(port: int) -> str:
 
 def _stop_server() -> str:
     """停止已发现的 MCP server 进程及其子进程。"""
+    if sys.platform == 'darwin':
+        return _macos_service('stop')
     proc = _find_server_process()
     if proc is None:
         return 'MCP server 未运行'
@@ -277,6 +291,8 @@ class McpServiceInterface(VerticalScrollInterface):
 
         self.port_card = TextSettingCard(icon=FluentIcon.GLOBE, title='端口', content='仅监听 127.0.0.1')
         self.port_card.setValue(str(DEFAULT_MCP_PORT), emit_signal=False)
+        if sys.platform == 'darwin':
+            self.port_card.setEnabled(False)
         group.addSettingCard(self.port_card)
 
         self.status_card = PushSettingCard(icon=FluentIcon.INFO, title='服务状态', content='尚未探测', text='刷新')

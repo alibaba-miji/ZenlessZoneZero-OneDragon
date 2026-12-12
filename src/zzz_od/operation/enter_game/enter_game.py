@@ -33,7 +33,10 @@ class EnterGame(ZOperation):
     MAX_RESOURCE_DOWNLOAD_SECONDS: ClassVar[float] = 1200
 
     def __init__(self, ctx: ZContext, switch: bool = False):
-        ZOperation.__init__(self, ctx, op_name=gt('进入游戏'), op_callback=self.restore_screenshot_func)
+        # 云客户端的窗口在大厅就已存在，不能再次走自动拉起的检查节点。
+        self._cloud_entry = getattr(ctx, 'cloud_entry', None)
+        ZOperation.__init__(self, ctx, op_name=gt('进入游戏'), op_callback=self.restore_screenshot_func,
+                            need_check_game_win=self._cloud_entry is None)
 
         self.force_login: bool = (
             self.ctx.one_dragon_config.current_instance_should_force_login
@@ -83,8 +86,8 @@ class EnterGame(ZOperation):
     @node_from(from_name='画面识别', status='B服新-同意隐私政策')
     @operation_node(name='画面识别', node_max_retry_times=60, is_start_node=True)
     def check_screen(self) -> OperationRoundResult:
-        # self.screenshot()
-        # cv2_utils.show_image(self.last_screenshot, win_name='debug', wait=1)
+        if self._cloud_entry is not None:
+            return self._cloud_entry(self)
 
         if self.last_screenshot is None:
             return self.round_retry('未获取到游戏截图', wait=1)

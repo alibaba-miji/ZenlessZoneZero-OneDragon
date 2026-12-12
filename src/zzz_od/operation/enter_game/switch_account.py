@@ -16,12 +16,16 @@ class SwitchAccount(ZOperation):
 
     def __init__(self, ctx: ZContext):
         self.ctx: ZContext = ctx
-        ZOperation.__init__(self, ctx, op_name=gt('切换账号'), op_callback=self.restore_screenshot_func)
+        self._can_switch = getattr(ctx.controller, 'supports_account_switch', True) is not False
+        ZOperation.__init__(self, ctx, op_name=gt('切换账号'), op_callback=self.restore_screenshot_func,
+                            need_check_game_win=self._can_switch)
 
         self.screenshot_func = self.ctx.controller.screenshot_method
 
     @operation_node(name='打开菜单', is_start_node=True)
     def open_menu(self) -> OperationRoundResult:
+        if not self._can_switch:
+            return self.round_fail('云客户端仅支持当前已登录账号')
         if not self.ctx.game_account_config.has_login_info:
             log.warning('多账户切换未配置完整登录信息，后续登录可能失败')
         op = GotoMenu(self.ctx)

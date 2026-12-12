@@ -22,6 +22,9 @@ class OpenGame(Operation):
     @operation_node(name='打开游戏', is_start_node=True, screenshot_before_round=False)
     def open_game(self) -> OperationRoundResult:
         """禁用自动 HDR + 启动游戏 exe。"""
+        if sys.platform == 'darwin':
+            self.ctx.controller.game_win.open()
+            return self.round_success(wait=0.5)
         hdr_op = DisableAutoHDR(self.ctx)
         hdr_op.execute()
 
@@ -65,8 +68,9 @@ class OpenGame(Operation):
         self.ctx.controller.init_game_win()
         if self.ctx.controller.is_game_window_ready:
             self.ctx.controller.active_window()
-            hdr_op = EnableAutoHDR(self.ctx)
-            hdr_op.execute()
+            if sys.platform == 'win32':
+                hdr_op = EnableAutoHDR(self.ctx)
+                hdr_op.execute()
             return self.round_success()
         else:
             return self.round_retry(wait=1)

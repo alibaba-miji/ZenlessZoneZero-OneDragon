@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import threading
 import warnings
 from collections.abc import Callable
@@ -527,7 +528,9 @@ class AutoBattleDodgeContext:
         """
         启动上下文，启动音频录制。
         """
-        self._audio_recorder.start_running_async()
+        # 进程捕获和回退的 WASAPI loopback 都依赖 Windows，其他平台保留图像识别。
+        if sys.platform == 'win32':
+            self._audio_recorder.start_running_async()
 
     def stop_context(self) -> None:
         """

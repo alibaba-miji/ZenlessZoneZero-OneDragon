@@ -31,6 +31,23 @@ def get_launcher_path() -> Path:
 
 def start_one_dragon(restart: bool) -> None:
     """启动独立的一条龙进程，重启时在创建进程成功后退出当前程序。"""
+    if sys.platform == 'darwin':
+        # 使用本项目登记的 .app，沿用 Finder 启动器的 Conda 环境和权限身份。
+        gui_path = Path(os_utils.get_work_dir()) / '.install' / 'macos' / 'gui-path'
+        bundle = Path(gui_path.read_text().strip())
+        if not bundle.is_absolute() or not bundle.is_dir():
+            raise FileNotFoundError(f'找不到已安装的一条龙桌面应用 {bundle}')
+        # 普通 open 会激活当前窗口。重启需要先由 Launch Services 打开新实例。
+        args = ['/usr/bin/open', '-n', str(bundle)] if restart else ['/usr/bin/open', str(bundle)]
+        subprocess.run(args, check=True)
+        if restart:
+            from PySide6.QtCore import QCoreApplication
+
+            if QCoreApplication.instance() is not None:
+                QCoreApplication.quit()
+            else:
+                sys.exit(0)
+        return
     launcher_path = get_launcher_path()
     env = os.environ.copy()
     # 重启进程必须重新初始化 PyInstaller，不能复用即将退出的父进程环境。
@@ -56,14 +73,13 @@ def get_exe_version(exe_path: str) -> str:
     try:
         env = os.environ.copy()
         # 版本查询无需提权，也不能复用父启动器的 PyInstaller 临时环境
-        env.update({
-            '__COMPAT_LAYER': 'RunAsInvoker',
-            'PYINSTALLER_RESET_ENVIRONMENT': '1',
-        })
+        env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+        if os.name == 'nt':
+            env['__COMPAT_LAYER'] = 'RunAsInvoker'
         result = subprocess.run(
             [exe_path, '--version'],
             capture_output=True,
-            creationflags=subprocess.CREATE_NO_WINDOW,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
             env=env,
         )
         # 打包后的启动器可能按系统本地编码输出，不应受父进程 UTF-8 模式影响。
