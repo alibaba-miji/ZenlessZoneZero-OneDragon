@@ -38,7 +38,7 @@ export NO_PROXY="$no_proxy"
 2. 如果系统列表里找不到应用，在项目目录执行 `open -R "$(cat .install/macos/gui-path)"`，将 Finder 选中的应用添加到对应权限列表。按系统提示重开应用，回到游戏设置点「刷新」。首次截图若弹出录制确认，点允许后继续任务。
 3. 在 **一条龙 → 每日抽签** 的任务卡点「运行」，用它验证入场、识别和操作。要运行整组日常，勾选所需任务后点「开始」。
 
-## ⏲️ 本机服务与定时（可选）
+## 🛠️ 本机服务（可选）
 
 从项目目录执行。首次运行 `doctor` 时，如提示缺少权限，给启动服务的终端开启对应权限并重开终端。
 
@@ -53,10 +53,9 @@ tools/macos/onedragon status
 | 执行当前启用的日常 | `tools/macos/onedragon one-dragon` |
 | 列出任务 / 单独运行每日抽签 | `tools/macos/onedragon apps` / `tools/macos/onedragon run daily_signin` |
 | 停止当前任务 / 关闭服务 | `tools/macos/onedragon cancel` / `tools/macos/onedragon stop` |
-| 每天本机时间 06:00 执行 / 取消定时 | `tools/macos/schedule.py install` / `tools/macos/schedule.py uninstall` |
 | MCP（Streamable HTTP） | `http://127.0.0.1:23001/mcp` |
 
-定时执行需要本机服务已就绪、Mac 保持唤醒并解锁。桌面和服务共用账号，等当前任务结束后再切换入口。桌面和服务日志分别在 `.install/macos/gui.log` 和 `.install/macos/server.log`。[HTTP 与 MCP 接口](../../docs/develop/zzz/backend/README.md)
+桌面和服务共用账号，等当前任务结束后再切换入口。桌面和服务日志分别在 `.install/macos/gui.log` 和 `.install/macos/server.log`。[HTTP 与 MCP 接口](../../docs/develop/zzz/backend/README.md)
 
 ## 🧪 开发测试（可选）
 
@@ -65,11 +64,11 @@ tools/macos/onedragon status
 ```sh
 tools/macos/setup.sh --dev
 git clone --branch feat/macos-cloud-client https://github.com/alibaba-miji/zzz-od-test.git zzz-od-test
-git -C zzz-od-test switch --detach fb672c96e4e5c8b49e1cc96977d752e60ca1815a
+git -C zzz-od-test switch --detach d29ee05f58b487b06b5b0fd1882e11fbc4d4c4c4
 tools/macos/onedragon test -q
 ```
 
 ## 🧹 更新与卸载
 
 - **更新**　退出桌面应用、关闭服务，备份 `config/` 和自定义资源。在项目目录执行 `git pull --ff-only`、`tools/macos/setup.sh`，再重新打开。
-- **卸载**　已启用定时的先取消定时，随后退出应用、关闭服务。用 `cat .install/macos/gui-path` 和 `dirname "$(readlink .install/macos/qt-plugins)"` 查到应用与本项目的 Qt 缓存，将这两项和项目中的 `.install/macos/` 移到废纸篓即可删除运行环境。若也要移除模型和源码，备份 `config/` 和自定义资源后再删除项目目录。
+- **卸载**　退出应用、关闭服务。用 `cat .install/macos/gui-path` 和 `dirname "$(readlink .install/macos/qt-plugins)"` 查到应用与本项目的 Qt 缓存，将这两项和项目中的 `.install/macos/` 移到废纸篓即可删除运行环境。若也要移除模型和源码，备份 `config/` 和自定义资源后再删除项目目录。
