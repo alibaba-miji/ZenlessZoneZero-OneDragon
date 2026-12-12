@@ -20,6 +20,10 @@ from one_dragon.utils.log_utils import log
 from zzz_od.macos.window import CloudWindow, Viewport, cloud_text_editor
 
 
+class _InputUnavailable(RuntimeError):
+    """前台窗口或鼠标目标已变化，本次输入没有按下。"""
+
+
 class _CloudKeyboard(keyboard.Controller):
     """业务操作可直接调用 keyboard.type，每个字符都核对前台。"""
 
@@ -53,7 +57,7 @@ class MacButtons(KeyboardMouseController):
         view = self.window.input_view()
         if view is None:
             self.reset()
-            raise RuntimeError('云·绝区零不在前台或窗口已变化，已停止输入')
+            raise _InputUnavailable('云·绝区零不在前台或窗口已变化，已停止输入')
         return view
 
     def press(self, key: str, press_time: float | None = None) -> None:
@@ -62,7 +66,7 @@ class MacButtons(KeyboardMouseController):
             x, y = self.mouse.position
             r = view.content
             if not (r.x1 <= x < r.x2 and r.y1 <= y < r.y2):
-                raise RuntimeError('鼠标在云游戏内容区之外')
+                raise _InputUnavailable('鼠标在云游戏内容区之外')
         super().press(key)
         if press_time is not None:
             try:
@@ -218,10 +222,10 @@ class MacController(ControllerBase):
         device.position = point
         time.sleep(0.035)
         if self.btn_controller.require_view() != view:
-            raise RuntimeError('鼠标按下前窗口发生变化')
+            raise _InputUnavailable('鼠标按下前窗口发生变化')
         x, y = device.position
         if abs(x - point[0]) > 3 or abs(y - point[1]) > 3:
-            raise RuntimeError('鼠标没有到达云游戏目标位置')
+            raise _InputUnavailable('鼠标没有到达云游戏目标位置')
         self.btn_press('mouse_left')
         try:
             yield
@@ -229,6 +233,13 @@ class MacController(ControllerBase):
             self.btn_release('mouse_left')
 
     def click(self, pos=None, press_time=0.1, pc_alt=False, gamepad_key=None) -> bool:
+        try:
+            return self._click(pos, press_time, pc_alt, gamepad_key)
+        except _InputUnavailable as exc:
+            log.debug('云游戏未执行点击：%s', exc)
+            return False
+
+    def _click(self, pos, press_time, pc_alt, gamepad_key) -> bool:
         view = self.btn_controller.require_view()
         target = self._target(view, pos)
         if target is None:
@@ -237,8 +248,8 @@ class MacController(ControllerBase):
             now = time.monotonic()
             previous = self._last_shortcut
             if previous is None or previous[0] != gamepad_key or now - previous[1] > 8:
-                self._last_shortcut = (gamepad_key, now)
                 self.btn_press(self._world_shortcuts[gamepad_key], 0.1)
+                self._last_shortcut = (gamepad_key, now)
                 return True
             # 同一 HUD 入口仍然可见。使用匹配到的按钮重新聚焦云画面。
             self._last_shortcut = None
