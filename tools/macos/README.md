@@ -16,7 +16,7 @@ tools/macos/setup.sh
 tools/macos/onedragon gui
 ```
 
-安装脚本会创建项目专用的 Conda 环境 `.install/macos/env`、校验四组识别模型，并将「绝区零一条龙」安装到「应用程序」。下载中断可重跑安装命令。需要保留另一份安装时，用 `tools/macos/setup.sh --app-dir "$HOME/Applications/OneDragon"` 指定独立的应用目录。以后可直接从 Finder 打开。
+安装脚本会创建项目专用的 Conda 环境 `.install/macos/env`、校验四组识别模型，并将「绝区零一条龙」安装到「应用程序」。下载中断可重跑安装命令。需要保留另一份安装时，用 `tools/macos/setup.sh --app-dir "$HOME/Applications/OneDragon"` 指定独立的应用目录，更新和开发测试时沿用同一参数。以后可直接从 Finder 打开。
 
 <details>
 <summary>浏览器能访问 GitHub，终端下载超时</summary>
