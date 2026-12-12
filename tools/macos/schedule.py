@@ -6,7 +6,7 @@ import os
 import plistlib
 import subprocess
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 
 LABEL = 'com.onedragon.zzz.macos.daily'
 
@@ -47,14 +47,11 @@ def configure(action, home, domain):
                 raise ValueError(f'已有不同配置，请先备份并卸载后重试。{plist}')
     else:
         plist.parent.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=plist.parent, delete=False) as file:
-            temporary = Path(file.name)
-            try:
+        with TemporaryDirectory(dir=plist.parent) as staging:
+            temporary = Path(staging) / plist.name
+            with temporary.open('wb') as file:
                 plistlib.dump(expected, file)
-                file.flush()
-                temporary.replace(plist)
-            finally:
-                temporary.unlink(missing_ok=True)
+            temporary.replace(plist)
     log.parent.mkdir(parents=True, exist_ok=True)
     if not loaded:
         subprocess.run(['/bin/launchctl', 'bootstrap', domain, str(plist)], check=True)
