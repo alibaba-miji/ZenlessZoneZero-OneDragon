@@ -15,6 +15,24 @@ uname -m
 xcrun --find clang
 ```
 
+### 浏览器能访问 GitHub，终端下载超时（可选）
+
+如果浏览器通过你信任的代理联网，先在「系统设置 → 网络 → 当前网络 → 详细信息 → 代理」确认已启用手动「安全网页代理（HTTPS）」。在一个新终端窗口执行下面的命令，让 Git、curl、Conda 和 pip 的 HTTPS 下载沿用这个代理。
+
+```sh
+proxy_url=$(/usr/bin/python3 -c 'from urllib.request import getproxies_macosx_sysconf; print(getproxies_macosx_sysconf().get("https", ""))')
+if [ -n "$proxy_url" ]; then
+    export https_proxy="$proxy_url" HTTPS_PROXY="$proxy_url"
+    export no_proxy="localhost,127.0.0.1,::1${no_proxy:+,$no_proxy}${NO_PROXY:+,$NO_PROXY}"
+    export NO_PROXY="$no_proxy"
+    git ls-remote --exit-code https://github.com/alibaba-miji/ZenlessZoneZero-OneDragon.git refs/heads/feat/macos-cloud-client
+else
+    echo '未找到手动 HTTPS 代理。请核对系统设置或向网络管理员取得代理配置。'
+fi
+```
+
+看到提交号和 `refs/heads/feat/macos-cloud-client` 后，在**同一窗口**继续第 2、3 步。安装完成即可关闭窗口。设置只对该窗口及其子进程生效，访问本机服务会绕过代理。仅使用自动代理脚本（PAC）的网络需要向管理员取得适用于终端的代理地址。
+
 ## 2. 取得带 macOS 适配的源码
 
 以下命令检出已包含 macOS 适配的分支，保存到 `~/Developer/ZenlessZoneZero-OneDragon`。克隆时请选择一个尚未使用的目录，每条命令成功后再执行下一条。
