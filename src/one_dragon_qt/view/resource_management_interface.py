@@ -317,12 +317,13 @@ class ResourceManagementInterface(VerticalScrollInterface):
 
         self.download_items_group = SettingCardGroup('更新与下载')
         self.download_items_group.addSettingCard(self.code_card)
-        self.launcher_opt = LauncherDownloadCard(self.ctx)
-        self.launcher_opt.use_download_queue(
-            self.download_queue,
-            self._build_launcher_spec,
-        )
-        self.download_items_group.addSettingCard(self.launcher_opt)
+        if self.ctx.update_service.supports_launcher_updates:
+            self.launcher_opt = LauncherDownloadCard(self.ctx)
+            self.launcher_opt.use_download_queue(
+                self.download_queue,
+                self._build_launcher_spec,
+            )
+            self.download_items_group.addSettingCard(self.launcher_opt)
 
         self.ocr_opt = self._create_model_card(
             title='OCR识别',
